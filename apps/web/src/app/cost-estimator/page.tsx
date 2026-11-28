@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { AdminLayout } from '@/components/layout/AdminLayout';
 import { Calculator, Sparkles, Download, CheckCircle2, PlusCircle, ArrowRight } from 'lucide-react';
 import { ExportUtils } from '@/lib/exportUtils';
+import { CenterAlert } from '@/components/ui/AlertModal';
 import { ApiClient } from '@/lib/api';
 
 export default function CostEstimatorPage() {
@@ -35,7 +36,7 @@ export default function CostEstimatorPage() {
   const profitMargin = proposedFee > 0 ? ((projectedProfit / proposedFee) * 100).toFixed(1) : '0';
 
   const handleConvertProject = async () => {
-    if (!confirm(`Create new live project "${projectType} - ${clientName}" with total budget BDT ${totalEstimatedCost.toLocaleString()}?`)) return;
+    if (!(await CenterAlert.confirm(`Create new live project "${projectType} - ${clientName}" with total budget BDT ${totalEstimatedCost.toLocaleString()}?`, 'Convert Estimate to Project'))) return;
     setIsConverting(true);
     try {
       const code = `PRJ-${new Date().getFullYear()}-${Math.floor(100 + Math.random() * 900)}`;
@@ -60,10 +61,10 @@ export default function CostEstimatorPage() {
         startDate: new Date().toISOString(),
         status: 'ongoing',
       });
-      alert('Estimate successfully converted into an active project in the database!');
+      await CenterAlert.success('Estimate successfully converted into an active project in the database!');
       window.location.href = '/projects';
     } catch (err: any) {
-      alert(`Conversion failed: ${err.message}`);
+      await CenterAlert.error(`Conversion failed: ${err.message}`);
     } finally {
       setIsConverting(false);
     }

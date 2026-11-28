@@ -8,6 +8,7 @@ import {
   Calendar, MapPin, Coffee, TrendingUp, X, ShieldAlert, RefreshCw, History
 } from 'lucide-react';
 import { ApiClient } from '@/lib/api';
+import { CenterAlert } from '@/components/ui/AlertModal';
 import { LocationPickerMap } from '@/components/maps/LocationPickerMap';
 
 interface AttendanceShift {
@@ -298,7 +299,7 @@ export default function SettingsPage() {
 
   const mergeDepartment = async (source: { id: string; name: string; employeeCount: number }) => {
     const target = departments.find((department) => department.id === mergeTargetId);
-    if (!target || !confirm(`Move ${source.employeeCount} staff from “${source.name}” into “${target.name}” and remove the duplicate department?`)) return;
+    if (!target || !(await CenterAlert.confirm(`Move ${source.employeeCount} staff from “${source.name}” into “${target.name}” and remove the duplicate department?`, 'Merge Departments'))) return;
     setDepartmentSaving(true);
     try {
       await ApiClient.mergeDepartment(source.id, target.id);
@@ -342,7 +343,7 @@ export default function SettingsPage() {
   };
 
   const handleDeleteCategory = async (id: string) => {
-    if (!confirm('Remove this category from new expense claims? Existing expenses will keep their category history.')) return;
+    if (!(await CenterAlert.confirm('Remove this category from new expense claims? Existing expenses will keep their category history.', 'Remove Category'))) return;
     try {
       const removed = await ApiClient.deleteCategory(id);
       setCategories(categories.map((category) => category.id === id ? { ...category, ...removed, isActive: false } : category));
@@ -380,11 +381,11 @@ export default function SettingsPage() {
     setShiftModal(prev => ({ ...prev, open: false }));
   };
 
-  const handleDeleteShift = (index: number) => {
+  const handleDeleteShift = async (index: number) => {
     if (!attendanceSettings) return;
     const currentShifts = [...(attendanceSettings.shifts || [])];
     if (currentShifts.length <= 1) {
-      alert('You must keep at least one work schedule');
+      await CenterAlert.warning('You must keep at least one work schedule');
       return;
     }
     currentShifts.splice(index, 1);
@@ -1080,8 +1081,8 @@ export default function SettingsPage() {
               <div className="pt-2 border-t border-slate-100 flex items-center justify-between">
                 <span className="text-xs text-slate-600 font-medium">Purge thumbnail preview cache</span>
                 <button
-                  onClick={() => {
-                    if (confirm('Purge thumbnail cache?')) {
+                  onClick={async () => {
+                    if (await CenterAlert.confirm('Purge thumbnail cache?', 'Purge Cache')) {
                       showStatus('Cache cleared');
                     }
                   }}

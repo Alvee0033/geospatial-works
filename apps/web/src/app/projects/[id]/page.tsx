@@ -5,6 +5,7 @@ import { useRouter, useParams } from 'next/navigation';
 import Link from 'next/link';
 import { AdminLayout } from '@/components/layout/AdminLayout';
 import { StatusBadge } from '@/components/ui/StatusBadge';
+import { CenterAlert } from '@/components/ui/AlertModal';
 import { ApiClient } from '@/lib/api';
 import {
   Briefcase,
@@ -311,7 +312,7 @@ function ProjectDetailContent() {
       await loadProjectData();
     } catch (err) {
       console.error('Failed to add revenue:', err);
-      alert('Failed to record revenue milestone.');
+      await CenterAlert.error('Failed to record revenue milestone.');
     } finally {
       setSubmitting(false);
     }
@@ -346,7 +347,7 @@ function ProjectDetailContent() {
       await loadProjectData();
     } catch (err) {
       console.error('Failed to update progress:', err);
-      alert('Failed to update progress.');
+      await CenterAlert.error('Failed to update progress.');
     } finally {
       setSubmitting(false);
     }
@@ -364,7 +365,7 @@ function ProjectDetailContent() {
       await loadProjectData();
     } catch (err: any) {
       console.error('Failed to add note:', err);
-      alert(err.message || 'Failed to add project note.');
+      await CenterAlert.error(err.message || 'Failed to add project note.');
     } finally {
       setSubmitting(false);
     }
@@ -372,13 +373,13 @@ function ProjectDetailContent() {
 
   // Handler: Delete Expense Claim
   const handleDeleteExpense = async (id: string) => {
-    if (!confirm('Are you sure you want to permanently remove this expense claim?')) return;
+    if (!(await CenterAlert.confirm('Are you sure you want to permanently remove this expense claim?', 'Delete Expense Claim'))) return;
     try {
       await ApiClient.deleteExpense(id);
       if (inspectExp?.id === id) setInspectExp(null);
       await loadProjectData();
     } catch (err: any) {
-      alert(`Deletion failed: ${err.message || 'Error deleting claim'}`);
+      await CenterAlert.error(`Deletion failed: ${err.message || 'Error deleting claim'}`);
     }
   };
 
@@ -393,7 +394,7 @@ function ProjectDetailContent() {
       setInspectExp(updated);
       await loadProjectData();
     } catch (err: any) {
-      alert(`Failed to post comment: ${err.message}`);
+      await CenterAlert.error(`Failed to post comment: ${err.message}`);
     }
   };
 
@@ -406,22 +407,22 @@ function ProjectDetailContent() {
       }
       await loadProjectData();
     } catch (err: any) {
-      alert(`Approval failed: ${err.message}`);
+      await CenterAlert.error(`Approval failed: ${err.message}`);
     }
   };
 
   // Handler: Reject Expense
   const handleRejectExpense = async (id: string) => {
-    const reason = prompt('Enter rejection reason:');
-    if (!reason) return;
+    const reason = await CenterAlert.prompt('Please provide a reason for rejecting this expense claim:', 'Reject Expense Claim', '', 'Enter rejection reason...');
+    if (!reason || !reason.trim()) return;
     try {
-      await ApiClient.rejectExpense(id, reason);
+      await ApiClient.rejectExpense(id, reason.trim());
       if (inspectExp && inspectExp.id === id) {
-        setInspectExp({ ...inspectExp, status: 'rejected', rejectionReason: reason });
+        setInspectExp({ ...inspectExp, status: 'rejected', rejectionReason: reason.trim() });
       }
       await loadProjectData();
     } catch (err: any) {
-      alert(`Rejection failed: ${err.message}`);
+      await CenterAlert.error(`Rejection failed: ${err.message}`);
     }
   };
 
@@ -441,7 +442,7 @@ function ProjectDetailContent() {
       await loadProjectData();
     } catch (err) {
       console.error('Failed to update team:', err);
-      alert('Failed to update assigned members.');
+      await CenterAlert.error('Failed to update assigned members.');
     } finally {
       setSubmitting(false);
     }
@@ -471,7 +472,7 @@ function ProjectDetailContent() {
       await loadProjectData();
     } catch (err) {
       console.error('Failed to create task:', err);
-      alert('Failed to create task.');
+      await CenterAlert.error('Failed to create task.');
     } finally {
       setSubmitting(false);
     }
@@ -503,7 +504,7 @@ function ProjectDetailContent() {
       await loadProjectData();
     } catch (err) {
       console.error('Failed to toggle project status:', err);
-      alert('Failed to modify project closure status.');
+      await CenterAlert.error('Failed to modify project closure status.');
     } finally {
       setSubmitting(false);
     }

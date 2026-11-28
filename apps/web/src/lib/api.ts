@@ -470,6 +470,7 @@ export class ApiClient {
     notes?: string;
     deviceInfo?: string;
     date?: string;
+    loginTime?: string;
     workMode?: 'office' | 'home' | 'home_office' | 'field';
     status?: string;
   }) {

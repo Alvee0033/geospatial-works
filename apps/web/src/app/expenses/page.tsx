@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { AdminLayout } from '@/components/layout/AdminLayout';
 import { StatusBadge } from '@/components/ui/StatusBadge';
+import { CenterAlert } from '@/components/ui/AlertModal';
 import {
   FileSpreadsheet,
   FileText,
@@ -117,7 +118,7 @@ export default function ExpensesPage() {
   }, []);
 
   const handleApprove = async (id: string) => {
-    const note = prompt('Enter approval verification note (optional):', 'Verified and approved by admin');
+    const note = await CenterAlert.prompt('Enter approval verification note (optional):', 'Approve Expense Claim', 'Verified and approved by admin', 'Verification note...');
     if (note === null) return;
     try {
       await ApiClient.approveExpense(id, note);
@@ -125,36 +126,36 @@ export default function ExpensesPage() {
       if (inspectExp && inspectExp.id === id) {
         setInspectExp({ ...inspectExp, status: 'approved' });
       }
-      alert('Claim successfully approved');
+      await CenterAlert.success('Claim successfully approved');
     } catch (err: any) {
-      alert(`Approval failed: ${err.message}`);
+      await CenterAlert.error(`Approval failed: ${err.message}`);
     }
   };
 
   const handleReject = async (id: string) => {
-    const reason = prompt('Enter rejection reason:');
-    if (!reason) return;
+    const reason = await CenterAlert.prompt('Please provide a reason for rejecting this expense claim:', 'Reject Expense Claim', '', 'Enter rejection reason...');
+    if (!reason || !reason.trim()) return;
     try {
-      await ApiClient.rejectExpense(id, reason);
+      await ApiClient.rejectExpense(id, reason.trim());
       await fetchRealExpenses();
       if (inspectExp && inspectExp.id === id) {
-        setInspectExp({ ...inspectExp, status: 'rejected', rejectionReason: reason });
+        setInspectExp({ ...inspectExp, status: 'rejected', rejectionReason: reason.trim() });
       }
-      alert('Claim marked rejected');
+      await CenterAlert.success('Claim marked rejected');
     } catch (err: any) {
-      alert(`Rejection failed: ${err.message}`);
+      await CenterAlert.error(`Rejection failed: ${err.message}`);
     }
   };
 
   const handleDeleteExpense = async (id: string) => {
-    if (!confirm('Are you sure you want to permanently delete this expense claim?')) return;
+    if (!(await CenterAlert.confirm('Are you sure you want to permanently delete this expense claim?', 'Delete Expense Claim'))) return;
     try {
       await ApiClient.deleteExpense(id);
       await fetchRealExpenses();
       if (inspectExp?.id === id) setInspectExp(null);
-      alert('Expense record deleted');
+      await CenterAlert.success('Expense record deleted');
     } catch (err: any) {
-      alert(`Deletion failed: ${err.message}`);
+      await CenterAlert.error(`Deletion failed: ${err.message}`);
     }
   };
 
@@ -225,7 +226,7 @@ export default function ExpensesPage() {
       if (threadModalExp) setThreadModalExp(updated);
       await fetchRealExpenses();
     } catch (err: any) {
-      alert(`Failed to post comment: ${err.message}`);
+      await CenterAlert.error(`Failed to post comment: ${err.message}`);
     }
   };
 
@@ -263,9 +264,9 @@ export default function ExpensesPage() {
       setFormReceiptUrl('');
       setFormReceiptUrls([]);
       await fetchRealExpenses();
-      alert('Expense claim created and recorded successfully');
+      await CenterAlert.success('Expense claim created and recorded successfully');
     } catch (err: any) {
-      alert(`Claim creation failed: ${err.message}`);
+      await CenterAlert.error(`Claim creation failed: ${err.message}`);
     } finally {
       setSubmitting(false);
     }
@@ -306,9 +307,9 @@ export default function ExpensesPage() {
       setIsEditModalOpen(false);
       setExpenseToEdit(null);
       await fetchRealExpenses();
-      alert(expenseToEdit.status === 'rejected' ? 'Expense corrected and resubmitted for approval.' : 'Expense record updated successfully');
+      await CenterAlert.success(expenseToEdit.status === 'rejected' ? 'Expense corrected and resubmitted for approval.' : 'Expense record updated successfully');
     } catch (err: any) {
-      alert(`Update failed: ${err.message}`);
+      await CenterAlert.error(`Update failed: ${err.message}`);
     } finally {
       setSubmitting(false);
     }
@@ -1134,7 +1135,7 @@ export default function ExpensesPage() {
                               setFormReceiptUrl((prev) => prev || uploadedUrls[0] || '');
                             } catch (err) {
                               console.error('Batch upload failed:', err);
-                              alert(err instanceof Error ? err.message : 'Receipt upload failed. Please try again.');
+                              await CenterAlert.error(err instanceof Error ? err.message : 'Receipt upload failed. Please try again.');
                             } finally {
                               setUploadingReceipt(false);
                             }

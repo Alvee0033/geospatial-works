@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { AdminLayout } from '@/components/layout/AdminLayout';
 import { StatusBadge } from '@/components/ui/StatusBadge';
+import { CenterAlert } from '@/components/ui/AlertModal';
 import {
   Briefcase,
   Plus,
@@ -391,7 +392,7 @@ export default function ProjectsPage() {
   };
 
   const handleCloseProject = async (id: string) => {
-    const summary = prompt('Enter project closing summary:');
+    const summary = await CenterAlert.prompt('Enter project closing summary:', 'Close Project', '', 'Final remarks or summary...');
     if (summary === null) return;
     try {
       await ApiClient.closeProject(id, { closingSummary: summary });

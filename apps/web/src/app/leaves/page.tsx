@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { ExportUtils } from '@/lib/exportUtils';
 import { ApiClient } from '@/lib/api';
+import { CenterAlert } from '@/components/ui/AlertModal';
 import { notifyAction } from '@/components/feedback/ActionFeedback';
 import { UserAvatar } from '@/components/ui/UserAvatar';
 import { LeaveClarificationThread } from '@/components/leaves/LeaveClarificationThread';
@@ -202,7 +203,7 @@ export default function LeavesPage() {
   };
 
   const handleDeleteLeave = async (id: string) => {
-    if (!confirm('Are you sure you want to revoke/delete this leave record?')) return;
+    if (!(await CenterAlert.confirm('Are you sure you want to revoke/delete this leave record?', 'Delete Leave Record'))) return;
     try {
       await ApiClient.deleteLeave(id);
       await fetchLeavesAndHolidays();
@@ -233,7 +234,7 @@ export default function LeavesPage() {
   };
 
   const handleDeleteHoliday = async (id: string) => {
-    if (!confirm('Delete this company holiday?')) return;
+    if (!(await CenterAlert.confirm('Delete this company holiday?', 'Delete Holiday'))) return;
     try {
       await ApiClient.deleteHoliday(id);
       await fetchLeavesAndHolidays();

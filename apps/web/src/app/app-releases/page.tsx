@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { AdminLayout } from '@/components/layout/AdminLayout';
+import { CenterAlert } from '@/components/ui/AlertModal';
 import { ApiClient } from '@/lib/api';
 import { 
   Smartphone, 
@@ -74,12 +75,12 @@ export default function AppReleasesPage() {
     void fetchReleases();
   }, []);
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
     if (!file.name.toLowerCase().endsWith('.apk')) {
-      alert('Please select an Android APK package (.apk file)');
+      await CenterAlert.warning('Please select an Android APK package (.apk file)');
       return;
     }
 
@@ -153,7 +154,7 @@ export default function AppReleasesPage() {
       setUploadStep('');
       await fetchReleases();
     } catch (err: any) {
-      alert(`Error publishing release: ${err.message}`);
+      await CenterAlert.error(`Error publishing release: ${err.message}`);
     } finally {
       setSubmitting(false);
     }
@@ -161,12 +162,12 @@ export default function AppReleasesPage() {
 
 
   const handleDelete = async (id: string, version: string) => {
-    if (!confirm(`Are you sure you want to delete release ${version}?`)) return;
+    if (!(await CenterAlert.confirm(`Are you sure you want to delete release ${version}?`, 'Delete Release'))) return;
     try {
       await ApiClient.deleteAppRelease(id);
       await fetchReleases();
     } catch (err: any) {
-      alert(`Error deleting release: ${err.message}`);
+      await CenterAlert.error(`Error deleting release: ${err.message}`);
     }
   };
 
@@ -191,7 +192,7 @@ export default function AppReleasesPage() {
       setTimeout(() => setToast(null), 5000);
       await fetchReleases();
     } catch (err: any) {
-      alert(`Error switching active release: ${err.message}`);
+      await CenterAlert.error(`Error switching active release: ${err.message}`);
     } finally {
       setSwitchingId(null);
     }

@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { AdminLayout } from '@/components/layout/AdminLayout';
 import { ApiClient } from '@/lib/api';
+import { CenterAlert } from '@/components/ui/AlertModal';
 import { UserAvatar, resolveAvatarUrl } from '@/components/ui/UserAvatar';
 import {
   MessageSquare,
@@ -230,7 +231,7 @@ export default function ChatPage() {
       };
       reader.readAsDataURL(file);
     } catch (err: any) {
-      alert(`File reading error: ${err.message}`);
+      await CenterAlert.error(`File reading error: ${err.message}`);
       setIsUploading(false);
     } finally {
       if (fileInputRef.current) fileInputRef.current.value = '';
@@ -309,7 +310,7 @@ export default function ChatPage() {
         await fetchMessages(activeChannelId);
       }
     } catch (err: any) {
-      alert(`Failed to forward: ${err.message}`);
+      await CenterAlert.error(`Failed to forward: ${err.message}`);
       setForwardModal((prev) => ({ ...prev, isForwarding: false }));
     }
   };
@@ -317,7 +318,7 @@ export default function ChatPage() {
   const handleDeleteMessage = async (msg: any) => {
     setContextMenu(null);
     if (!msg || !activeChannelId) return;
-    const confirmDel = window.confirm('Are you sure you want to delete this message?');
+    const confirmDel = await CenterAlert.confirm('Are you sure you want to delete this message?', 'Delete Message');
     if (!confirmDel) return;
 
     // Optimistic UI removal
@@ -387,7 +388,7 @@ export default function ChatPage() {
       setReplyToMessage(null);
       await fetchMessages(activeChannelId);
     } catch (err: any) {
-      alert(`Message error: ${err.message}`);
+      await CenterAlert.error(`Message error: ${err.message}`);
     } finally {
       setSending(false);
     }
@@ -452,7 +453,7 @@ export default function ChatPage() {
       await fetchChannels(targetId);
       if (targetId) setActiveChannelId(targetId);
     } catch (err: any) {
-      alert(`Could not open conversation with ${user.name || 'user'}: ${err.message}`);
+      await CenterAlert.error(`Could not open conversation with ${user.name || 'user'}: ${err.message}`);
     }
   };
 
@@ -487,7 +488,7 @@ export default function ChatPage() {
       await fetchChannels(targetId);
       if (targetId) setActiveChannelId(targetId);
     } catch (err: any) {
-      alert(`Failed to start direct conversation: ${err.message}`);
+      await CenterAlert.error(`Failed to start direct conversation: ${err.message}`);
     }
   };
 
@@ -503,7 +504,7 @@ export default function ChatPage() {
       await fetchChannels(targetId);
       if (targetId) setActiveChannelId(targetId);
     } catch (err: any) {
-      alert(`Failed to create project channel: ${err.message}`);
+      await CenterAlert.error(`Failed to create project channel: ${err.message}`);
     }
   };
 

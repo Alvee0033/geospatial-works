@@ -19,6 +19,7 @@ import {
 import { ExportUtils } from '@/lib/exportUtils';
 import { ApiClient } from '@/lib/api';
 import { UserAvatar } from '@/components/ui/UserAvatar';
+import { CenterAlert } from '@/components/ui/AlertModal';
 import { notifyAction } from '@/components/feedback/ActionFeedback';
 
 export default function PayrollPage() {
@@ -90,9 +91,9 @@ export default function PayrollPage() {
       setIsSalaryModalOpen(false);
       setSalaryUser(null);
       await fetchPayroll();
-      alert('Salary structure updated successfully on server');
+      await CenterAlert.success('Salary structure updated successfully on server');
     } catch (err: any) {
-      alert(`Failed to save salary: ${err.message}`);
+      await CenterAlert.error(`Failed to save salary: ${err.message}`);
     } finally {
       setSavingSalary(false);
     }

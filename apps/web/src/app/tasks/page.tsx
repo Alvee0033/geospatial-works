@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { AdminLayout } from '@/components/layout/AdminLayout';
 import { ApiClient } from '@/lib/api';
+import { CenterAlert } from '@/components/ui/AlertModal';
 import { notifyAction } from '@/components/feedback/ActionFeedback';
 import {
   Plus,
@@ -318,7 +319,7 @@ export default function TasksPage() {
 
   const handleDeleteTask = async (taskId: string, e: React.MouseEvent) => {
     e.stopPropagation();
-    if (!confirm('Are you sure you want to delete this task?')) return;
+    if (!(await CenterAlert.confirm('Are you sure you want to delete this task?', 'Delete Task'))) return;
     try {
       await ApiClient.deleteTask(taskId);
       setTasks((prev) => prev.filter((t) => t.id !== taskId));

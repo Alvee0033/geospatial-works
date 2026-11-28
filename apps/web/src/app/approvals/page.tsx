@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { AdminLayout } from '@/components/layout/AdminLayout';
 import { StatusBadge } from '@/components/ui/StatusBadge';
+import { CenterAlert } from '@/components/ui/AlertModal';
 import { ApiClient } from '@/lib/api';
 import {
   ShieldCheck,
@@ -147,7 +148,7 @@ export default function ApprovalsQueuePage() {
       }
     } catch (err: any) {
       console.error('Failed to post remark:', err);
-      alert(`Failed to post remark: ${err.message || 'Unknown error'}`);
+      await CenterAlert.error(`Failed to post remark: ${err.message || 'Unknown error'}`);
     } finally {
       setPostingComment(false);
     }
@@ -227,7 +228,7 @@ export default function ApprovalsQueuePage() {
       setSelectedExpenseIds(selectedExpenseIds.filter((item) => item !== id));
     } catch (err: any) {
       console.error('Failed to approve expense:', err);
-      alert(`Approval failed: ${err.message}`);
+      await CenterAlert.error(`Approval failed: ${err.message}`);
     } finally {
       setSubmitting(false);
     }
@@ -247,10 +248,10 @@ export default function ApprovalsQueuePage() {
         expenses.map((e) => (selectedExpenseIds.includes(e.id) ? { ...e, status: 'approved' } : e))
       );
       setSelectedExpenseIds([]);
-      alert(`Successfully approved ${selectedExpenseIds.length} expense claims!`);
+      await CenterAlert.success(`Successfully approved ${selectedExpenseIds.length} expense claims!`);
     } catch (err: any) {
       console.error('Batch approval error:', err);
-      alert('One or more approvals failed.');
+      await CenterAlert.error('One or more approvals failed.');
     } finally {
       setSubmitting(false);
     }
@@ -265,7 +266,7 @@ export default function ApprovalsQueuePage() {
       return true;
     } catch (err: any) {
       console.error('Failed to approve leave:', err);
-      alert(`Approval failed: ${err.message}`);
+      await CenterAlert.error(`Approval failed: ${err.message}`);
       return false;
     } finally {
       setSubmitting(false);
@@ -289,7 +290,7 @@ export default function ApprovalsQueuePage() {
       setItemToReject(null);
     } catch (err: any) {
       console.error('Rejection failed:', err);
-      alert(`Rejection failed: ${err.message}`);
+      await CenterAlert.error(`Rejection failed: ${err.message}`);
     } finally {
       setSubmitting(false);
     }

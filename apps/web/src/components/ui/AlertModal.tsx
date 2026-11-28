@@ -18,6 +18,7 @@ export interface AlertOptions {
 interface AlertModalContextType {
   showAlert: (options: AlertOptions | string, type?: AlertType) => Promise<boolean>;
   showConfirm: (message: string, title?: string) => Promise<boolean>;
+  showPrompt: (message: string, title?: string, defaultValue?: string, placeholder?: string) => Promise<string | null>;
 }
 
 const AlertModalContext = createContext<AlertModalContextType | null>(null);
@@ -33,6 +34,7 @@ export function useAlertModal() {
 // Global dispatcher for non-hook callers if needed
 let globalShowAlert: ((options: AlertOptions | string, type?: AlertType) => Promise<boolean>) | null = null;
 let globalShowConfirm: ((message: string, title?: string) => Promise<boolean>) | null = null;
+let globalShowPrompt: ((message: string, title?: string, defaultValue?: string, placeholder?: string) => Promise<string | null>) | null = null;
 
 export const CenterAlert = {
   success: (message: string, title = 'Success') => globalShowAlert ? globalShowAlert({ title, message, type: 'success' }) : Promise.resolve(true),
@@ -40,6 +42,8 @@ export const CenterAlert = {
   warning: (message: string, title = 'Warning') => globalShowAlert ? globalShowAlert({ title, message, type: 'warning' }) : Promise.resolve(true),
   info: (message: string, title = 'Information') => globalShowAlert ? globalShowAlert({ title, message, type: 'info' }) : Promise.resolve(true),
   confirm: (message: string, title = 'Please Confirm') => globalShowConfirm ? globalShowConfirm(message, title) : Promise.resolve(false),
+  prompt: (message: string, title = 'Input Required', defaultValue = '', placeholder = '') =>
+    globalShowPrompt ? globalShowPrompt(message, title, defaultValue, placeholder) : Promise.resolve(null),
 };
 
 export function AlertModalProvider({ children }: { children: React.ReactNode }) {
@@ -50,7 +54,10 @@ export function AlertModalProvider({ children }: { children: React.ReactNode }) 
     type: AlertType;
     confirmText: string;
     cancelText?: string;
+    isPrompt?: boolean;
+    promptPlaceholder?: string;
     resolve?: (value: boolean) => void;
+    resolvePrompt?: (value: string | null) => void;
   }>({
     isOpen: false,
     title: '',
@@ -58,6 +65,7 @@ export function AlertModalProvider({ children }: { children: React.ReactNode }) 
     type: 'info',
     confirmText: 'Done',
   });
+  const [promptValue, setPromptValue] = useState('');
 
   const showAlert = useCallback((options: AlertOptions | string, fallbackType: AlertType = 'info'): Promise<boolean> => {
     return new Promise((resolve) => {
@@ -112,27 +120,58 @@ export function AlertModalProvider({ children }: { children: React.ReactNode }) 
         type: 'warning',
         confirmText: 'Confirm',
         cancelText: 'Cancel',
+        isPrompt: false,
         resolve,
       });
     });
   }, []);
 
+  const showPrompt = useCallback(
+    (message: string, title = 'Input Required', defaultValue = '', placeholder = ''): Promise<string | null> => {
+      return new Promise((resolvePrompt) => {
+        setPromptValue(defaultValue);
+        setModalState({
+          isOpen: true,
+          title,
+          message,
+          type: 'info',
+          confirmText: 'Submit',
+          cancelText: 'Cancel',
+          isPrompt: true,
+          promptPlaceholder: placeholder,
+          resolvePrompt,
+        });
+      });
+    },
+    [],
+  );
+
   useEffect(() => {
     globalShowAlert = showAlert;
     globalShowConfirm = showConfirm;
+    globalShowPrompt = showPrompt;
     return () => {
       globalShowAlert = null;
       globalShowConfirm = null;
+      globalShowPrompt = null;
     };
-  }, [showAlert, showConfirm]);
+  }, [showAlert, showConfirm, showPrompt]);
 
   const handleConfirm = () => {
-    modalState.resolve?.(true);
+    if (modalState.isPrompt) {
+      modalState.resolvePrompt?.(promptValue);
+    } else {
+      modalState.resolve?.(true);
+    }
     setModalState((prev) => ({ ...prev, isOpen: false }));
   };
 
   const handleCancel = () => {
-    modalState.resolve?.(false);
+    if (modalState.isPrompt) {
+      modalState.resolvePrompt?.(null);
+    } else {
+      modalState.resolve?.(false);
+    }
     setModalState((prev) => ({ ...prev, isOpen: false }));
   };
 
@@ -169,7 +208,7 @@ export function AlertModalProvider({ children }: { children: React.ReactNode }) 
   const theme = getTheme();
 
   return (
-    <AlertModalContext.Provider value={{ showAlert, showConfirm }}>
+    <AlertModalContext.Provider value={{ showAlert, showConfirm, showPrompt }}>
       {children}
 
       {modalState.isOpen && (
@@ -210,6 +249,16 @@ export function AlertModalProvider({ children }: { children: React.ReactNode }) 
               <div className="mt-2 text-sm text-slate-600 leading-relaxed max-h-60 overflow-y-auto whitespace-pre-wrap px-1">
                 {modalState.message}
               </div>
+              {modalState.isPrompt && (
+                <textarea
+                  autoFocus
+                  rows={3}
+                  value={promptValue}
+                  onChange={(e) => setPromptValue(e.target.value)}
+                  placeholder={modalState.promptPlaceholder || 'Type here...'}
+                  className="mt-4 w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:bg-white focus:outline-none"
+                />
+              )}
             </div>
 
             {/* Action Buttons */}
