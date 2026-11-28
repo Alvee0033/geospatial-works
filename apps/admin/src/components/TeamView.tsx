@@ -299,17 +299,25 @@ export function TeamView({
   const [replyModalItem, setReplyModalItem] = useState<InquiryItem | null>(null);
   const [replySubject, setReplySubject] = useState('');
   const [replyMessage, setReplyMessage] = useState('');
+  const [replySource, setReplySource] = useState<'team' | 'upload'>('team');
+  const [replyMemberId, setReplyMemberId] = useState('');
   const [replyFile, setReplyFile] = useState<File | null>(null);
   const [replyMarkResolved, setReplyMarkResolved] = useState(true);
   const [sendingReply, setSendingReply] = useState(false);
+  const [requestFilter, setRequestFilter] = useState<'pending' | 'handled' | 'all'>('pending');
 
   const openReplyModal = (item: InquiryItem) => {
     const memberName = requestedMember(item);
+    const matched =
+      teamMembers.find((p) => p.name.toLowerCase() === memberName.toLowerCase()) ||
+      teamMembers.find((p) => p.name.toLowerCase().includes(memberName.toLowerCase()));
     setReplyModalItem(item);
     setReplySubject(`Requested CV: ${memberName}`);
     setReplyMessage(
       `Hello ${item.fullName},\n\nPlease find the requested CV for ${memberName} attached.\n\nBest regards,\nGeospatial Works`,
     );
+    setReplySource(teamMembers.length > 0 ? 'team' : 'upload');
+    setReplyMemberId(matched?.id || teamMembers[0]?.id || '');
     setReplyFile(null);
     setReplyMarkResolved(true);
   };
@@ -317,7 +325,11 @@ export function TeamView({
   const handleSendCvReply = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!replyModalItem || sendingReply) return;
-    if (!replyFile) {
+    if (replySource === 'team' && !replyMemberId) {
+      triggerFeedback?.('Please select a team member from the list.', 'error');
+      return;
+    }
+    if (replySource === 'upload' && !replyFile) {
       triggerFeedback?.('Please attach a CV file (PDF or Word document) before sending.', 'error');
       return;
     }
@@ -332,7 +344,11 @@ export function TeamView({
       formData.append('subject', replySubject.trim());
       formData.append('message', replyMessage.trim());
       formData.append('markResolved', replyMarkResolved ? 'true' : 'false');
-      formData.append('file', replyFile);
+      if (replySource === 'team') {
+        formData.append('teamMemberId', replyMemberId);
+      } else if (replyFile) {
+        formData.append('file', replyFile);
+      }
 
       const res = await fetch(`/api/contact/admin/inquiries/${replyModalItem.id}/reply-cv`, {
         method: 'POST',
@@ -368,10 +384,19 @@ export function TeamView({
 
   const [localSearch, setLocalSearch] = useState('');
   const cvRequests = useMemo(
-    () => inquiries.filter((item) => /^CV request\b/i.test(item.serviceType || '')),
+    () =>
+      inquiries
+        .filter((item) => /^CV request\b/i.test(item.serviceType || ''))
+        .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()),
     [inquiries],
   );
   const pendingCvRequests = cvRequests.filter((item) => item.status !== 'RESOLVED').length;
+  const handledCvRequests = cvRequests.filter((item) => item.status === 'RESOLVED').length;
+  const visibleCvRequests = useMemo(() => {
+    if (requestFilter === 'pending') return cvRequests.filter((item) => item.status !== 'RESOLVED');
+    if (requestFilter === 'handled') return cvRequests.filter((item) => item.status === 'RESOLVED');
+    return cvRequests;
+  }, [cvRequests, requestFilter]);
 
   // Filter members by category + search query
   const filteredMembers = useMemo(() => {
@@ -418,9 +443,65 @@ export function TeamView({
       </div>
 
       {activeSection === 'requests' ? (
-        <div role="tabpanel" className="space-y-3">
-          <div><h2 className="text-lg font-bold text-slate-900">CV requests</h2><p className="text-sm text-slate-500">Reply to the requester by email and attach the team member’s CV.</p></div>
-          {cvRequests.length === 0 ? <div className="rounded-xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center text-sm text-slate-500">No CV requests yet.</div> : cvRequests.map((item) => {
+        <div role="tabpanel" className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-bold text-slate-900">CV requests</h2>
+              <p className="text-sm text-slate-500">Send a team member’s CV directly to the requester or manage handled requests.</p>
+            </div>
+            <div className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-2xs">
+              <button
+                type="button"
+                onClick={() => setRequestFilter('pending')}
+                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
+                  requestFilter === 'pending' ? 'bg-rose-600 text-white shadow-2xs' : 'text-slate-600 hover:bg-slate-100'
+                }`}
+              >
+                {pendingCvRequests > 0 && (
+                  <span className={`w-2 h-2 rounded-full ${requestFilter === 'pending' ? 'bg-white' : 'bg-rose-600'}`} />
+                )}
+                <span>Needs Reply / Recent</span>
+                <span className={`rounded-full px-1.5 py-0.2 text-[10px] ${requestFilter === 'pending' ? 'bg-white/20 text-white' : 'bg-rose-50 text-rose-700'}`}>
+                  {pendingCvRequests}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setRequestFilter('handled')}
+                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
+                  requestFilter === 'handled' ? 'bg-emerald-600 text-white shadow-2xs' : 'text-slate-600 hover:bg-slate-100'
+                }`}
+              >
+                <span>Handled</span>
+                <span className={`rounded-full px-1.5 py-0.2 text-[10px] ${requestFilter === 'handled' ? 'bg-white/20 text-white' : 'bg-emerald-50 text-emerald-700'}`}>
+                  {handledCvRequests}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setRequestFilter('all')}
+                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
+                  requestFilter === 'all' ? 'bg-[#153d7a] text-white shadow-2xs' : 'text-slate-600 hover:bg-slate-100'
+                }`}
+              >
+                <span>All</span>
+                <span className={`rounded-full px-1.5 py-0.2 text-[10px] ${requestFilter === 'all' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'}`}>
+                  {cvRequests.length}
+                </span>
+              </button>
+            </div>
+          </div>
+
+          {visibleCvRequests.length === 0 ? (
+            <div className="rounded-xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center text-sm text-slate-500">
+              {requestFilter === 'pending'
+                ? 'No pending CV requests right now.'
+                : requestFilter === 'handled'
+                ? 'No handled CV requests yet.'
+                : 'No CV requests yet.'}
+            </div>
+          ) : (
+            visibleCvRequests.map((item) => {
             const memberName = requestedMember(item);
             const member = teamMembers.find((person) => person.name.toLowerCase() === memberName.toLowerCase());
             return <article key={item.id} className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
@@ -429,7 +510,7 @@ export function TeamView({
               <p className="mt-3 whitespace-pre-wrap rounded-lg bg-slate-50 p-3 text-sm text-slate-700">{item.message}</p>
               <div className="mt-4 flex flex-wrap gap-2"><button type="button" onClick={() => openReplyModal(item)} className="inline-flex items-center gap-2 rounded-lg bg-[#153d7a] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#2158a5] transition cursor-pointer"><Mail size={14}/> Reply with CV</button>{member && <button type="button" onClick={() => setPreviewMember(member)} className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"><Eye size={14}/> View team member</button>}{item.status !== 'RESOLVED' && <button type="button" onClick={() => void onUpdateInquiryStatus(item.id, 'RESOLVED')} className="inline-flex items-center gap-2 rounded-lg border border-emerald-200 px-3.5 py-2 text-xs font-bold text-emerald-700 hover:bg-emerald-50 cursor-pointer"><CheckCircle2 size={14}/> Mark handled</button>}</div>
             </article>;
-          })}
+          }))}
         </div>
       ) : <div role="tabpanel" className="space-y-6">
 
@@ -868,8 +949,59 @@ export function TeamView({
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-slate-700 mb-1.5">Attach CV File *</label>
-                {replyFile ? (
+                <div className="flex items-center justify-between gap-2 mb-1.5">
+                  <label className="block text-[11px] font-bold text-slate-700">CV Attachment Source *</label>
+                  <div className="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-[11px] font-semibold">
+                    <button
+                      type="button"
+                      onClick={() => setReplySource('team')}
+                      className={`px-2.5 py-1 rounded-md transition cursor-pointer ${
+                        replySource === 'team' ? 'bg-white text-[#153d7a] shadow-2xs' : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      Team Directory
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setReplySource('upload')}
+                      className={`px-2.5 py-1 rounded-md transition cursor-pointer ${
+                        replySource === 'upload' ? 'bg-white text-[#153d7a] shadow-2xs' : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      Upload File
+                    </button>
+                  </div>
+                </div>
+
+                {replySource === 'team' ? (
+                  <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50/70 p-3">
+                    <select
+                      value={replyMemberId}
+                      onChange={(e) => setReplyMemberId(e.target.value)}
+                      className="w-full h-9 px-3 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    >
+                      <option value="">-- Select Team Member CV --</option>
+                      {teamMembers
+                        .filter((m) => Boolean(m.id))
+                        .map((m) => (
+                          <option key={m.id} value={m.id}>
+                            {m.name} ({m.role})
+                          </option>
+                        ))}
+                    </select>
+                    {replyMemberId && (() => {
+                      const sel = teamMembers.find((m) => m.id === replyMemberId);
+                      if (!sel) return null;
+                      const pdfName = `${(sel.name || 'Team_Member').replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_|_$/g, '')}_CV.pdf`;
+                      return (
+                        <div className="flex items-center gap-2 text-[11px] text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-2.5 py-1.5">
+                          <FileText size={13} className="shrink-0" />
+                          <span className="font-semibold truncate">Auto-attaching PDF: {pdfName}</span>
+                        </div>
+                      );
+                    })()}
+                  </div>
+                ) : replyFile ? (
                   <div className="flex items-center justify-between gap-3 rounded-xl border border-indigo-200 bg-indigo-50/50 px-3.5 py-2.5">
                     <div className="flex items-center gap-2 min-w-0">
                       <Paperclip size={14} className="text-indigo-600 shrink-0" />
@@ -914,31 +1046,23 @@ export function TeamView({
                 <span>Mark this CV request as Handled after sending</span>
               </label>
 
-              <div className="pt-3 border-t border-slate-200 flex items-center justify-between gap-2">
-                <a
-                  href={`mailto:${replyModalItem.email}?subject=${encodeURIComponent(replySubject)}&body=${encodeURIComponent(replyMessage)}`}
-                  className="text-[11px] font-semibold text-slate-500 hover:text-slate-800 underline"
+              <div className="pt-3 border-t border-slate-200 flex items-center justify-end gap-2">
+                <button
+                  type="button"
+                  disabled={sendingReply}
+                  onClick={() => setReplyModalItem(null)}
+                  className="px-3.5 py-2 rounded-lg border border-slate-200 bg-white text-slate-700 font-semibold hover:bg-slate-100 cursor-pointer"
                 >
-                  Open in Mail App instead
-                </a>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    disabled={sendingReply}
-                    onClick={() => setReplyModalItem(null)}
-                    className="px-3.5 py-2 rounded-lg border border-slate-200 bg-white text-slate-700 font-semibold hover:bg-slate-100 cursor-pointer"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={sendingReply || !replyFile}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#153d7a] hover:bg-[#2158a5] text-white font-bold shadow-xs transition cursor-pointer disabled:opacity-50"
-                  >
-                    <Send size={13} />
-                    <span>{sendingReply ? 'Sending...' : 'Send Email with CV'}</span>
-                  </button>
-                </div>
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={sendingReply || (replySource === 'team' ? !replyMemberId : !replyFile)}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#153d7a] hover:bg-[#2158a5] text-white font-bold shadow-xs transition cursor-pointer disabled:opacity-50"
+                >
+                  <Send size={13} />
+                  <span>{sendingReply ? 'Sending...' : 'Send Email with CV'}</span>
+                </button>
               </div>
             </form>
           </div>

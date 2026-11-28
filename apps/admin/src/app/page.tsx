@@ -1352,9 +1352,13 @@ export default function AdminPage() {
         servicesCount={services.length}
         articlesCount={articles.length}
         teamCount={teamMembers.length}
+        pendingCvRequestsCount={
+          inquiries.filter((item) => /^CV request\b/i.test(item.serviceType || '') && item.status !== 'RESOLVED').length
+        }
         jobsCount={jobs.length}
         applicationsCount={applications.length}
         inquiriesCount={inquiries.length}
+        newInquiriesCount={inquiries.filter((item) => item.status === 'NEW').length}
         currentUser={currentUser}
         onLogout={handleLogout}
       />

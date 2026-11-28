@@ -3,7 +3,9 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { ContactInquiry, InquiryStatus } from '../../entities/contact-inquiry.entity';
 import { PageSection } from '../../entities/page-section.entity';
+import { TeamMember } from '../../entities/team-member.entity';
 import { CreateInquiryDto } from './dto/contact.dto';
+import { buildTeamMemberCvPdf } from './cv-pdf.util';
 
 @Injectable()
 export class ContactService {
@@ -13,6 +15,8 @@ export class ContactService {
     private readonly inquiryRepository: Repository<ContactInquiry>,
     @InjectRepository(PageSection)
     private readonly pageSectionRepository: Repository<PageSection>,
+    @InjectRepository(TeamMember)
+    private readonly teamMemberRepository: Repository<TeamMember>,
   ) {}
 
   async createInquiry(dto: CreateInquiryDto): Promise<ContactInquiry> {
@@ -112,7 +116,7 @@ export class ContactService {
 
   async replyWithCv(
     id: string,
-    payload: { subject?: string; message?: string; markResolved?: boolean },
+    payload: { subject?: string; message?: string; markResolved?: boolean; teamMemberId?: string },
     file?: Express.Multer.File,
   ): Promise<{ success: boolean; inquiry: ContactInquiry }> {
     const inquiry = await this.inquiryRepository.findOne({ where: { id } });
@@ -165,6 +169,7 @@ export class ContactService {
       ...(replyTo ? { reply_to: replyTo } : {}),
     };
 
+    let attachedFilename = file?.originalname || '';
     if (file?.buffer?.length) {
       emailBody.attachments = [
         {
@@ -172,6 +177,21 @@ export class ContactService {
           content: file.buffer.toString('base64'),
         },
       ];
+    } else if (payload.teamMemberId) {
+      const member = await this.teamMemberRepository.findOne({ where: { id: payload.teamMemberId } });
+      if (!member) {
+        throw new NotFoundException('Selected team member not found.');
+      }
+      const generated = buildTeamMemberCvPdf(member);
+      attachedFilename = generated.filename;
+      emailBody.attachments = [
+        {
+          filename: generated.filename,
+          content: generated.buffer.toString('base64'),
+        },
+      ];
+    } else {
+      throw new BadRequestException('Select a team member CV or attach a CV file.');
     }
 
     const response = await fetch('https://api.resend.com/emails', {
@@ -190,7 +210,7 @@ export class ContactService {
     if (payload.markResolved !== false) {
       inquiry.status = InquiryStatus.RESOLVED;
     }
-    const auditLine = `[CV sent to ${inquiry.email}${file?.originalname ? ` (${file.originalname})` : ''} · ${new Date().toISOString()}]`;
+    const auditLine = `[CV sent to ${inquiry.email}${attachedFilename ? ` (${attachedFilename})` : ''} · ${new Date().toISOString()}]`;
     inquiry.internalNotes = inquiry.internalNotes ? `${inquiry.internalNotes}\n${auditLine}` : auditLine;
     const saved = await this.inquiryRepository.save(inquiry);
 

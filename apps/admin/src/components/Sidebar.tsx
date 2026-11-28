@@ -39,9 +39,11 @@ interface SidebarProps {
   servicesCount: number;
   articlesCount: number;
   teamCount?: number;
+  pendingCvRequestsCount?: number;
   jobsCount?: number;
   applicationsCount?: number;
   inquiriesCount?: number;
+  newInquiriesCount?: number;
   currentUser?: { id: string; email: string; name: string; role: string } | null;
   onLogout?: () => void;
 }
@@ -51,6 +53,7 @@ interface NavItem {
   label: string;
   icon: React.ReactNode;
   count?: number;
+  alertCount?: number;
 }
 
 export function Sidebar({
@@ -60,9 +63,11 @@ export function Sidebar({
   servicesCount,
   articlesCount,
   teamCount = 0,
+  pendingCvRequestsCount = 0,
   jobsCount = 0,
   applicationsCount = 0,
   inquiriesCount = 0,
+  newInquiriesCount = 0,
   currentUser,
   onLogout,
 }: SidebarProps) {
@@ -86,9 +91,9 @@ export function Sidebar({
     {
       label: 'Team & Enquiries',
       items: [
-        { id: 'team', label: 'Team & CVs', icon: <Users size={16} />, count: teamCount },
+        { id: 'team', label: 'Team & CVs', icon: <Users size={16} />, count: teamCount, alertCount: pendingCvRequestsCount },
         { id: 'careers', label: 'Careers', icon: <Briefcase size={16} />, count: jobsCount + applicationsCount },
-        { id: 'inquiries', label: 'Enquiries', icon: <Mail size={16} />, count: inquiriesCount },
+        { id: 'inquiries', label: 'Enquiries', icon: <Mail size={16} />, count: inquiriesCount, alertCount: newInquiriesCount },
         { id: 'inbox', label: 'Messages', icon: <MessageSquareText size={16} /> },
       ],
     },
@@ -165,17 +170,35 @@ export function Sidebar({
                         : 'text-slate-300 hover:bg-slate-900 hover:text-white'
                     }`}
                   >
-                    <span className="flex items-center gap-2.5 min-w-0">
+                    <span className="flex items-center gap-2.5 min-w-0 relative">
                       <span className={isActive ? 'text-white' : 'text-slate-400'}>{item.icon}</span>
+                      {collapsed && typeof item.alertCount === 'number' && item.alertCount > 0 && (
+                        <span className="absolute -top-1.5 -right-2 min-w-[16px] h-4 px-1 rounded-full bg-rose-600 text-white text-[9px] font-bold flex items-center justify-center shadow">
+                          {item.alertCount}
+                        </span>
+                      )}
                       {!collapsed && <span className="truncate">{item.label}</span>}
                     </span>
-                    {!collapsed && typeof item.count === 'number' && item.count > 0 && (
-                      <span
-                        className={`px-1.5 py-0.5 rounded-md text-[10px] font-semibold tabular-nums ${
-                          isActive ? 'bg-white/20 text-white' : 'bg-slate-800 text-slate-400'
-                        }`}
-                      >
-                        {item.count}
+                    {!collapsed && (
+                      <span className="flex items-center gap-1.5 shrink-0">
+                        {typeof item.alertCount === 'number' && item.alertCount > 0 && (
+                          <span
+                            className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-bold tabular-nums shadow-xs"
+                            title={`${item.alertCount} new pending`}
+                          >
+                            <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
+                            {item.alertCount}
+                          </span>
+                        )}
+                        {typeof item.count === 'number' && item.count > 0 && (
+                          <span
+                            className={`px-1.5 py-0.5 rounded-md text-[10px] font-semibold tabular-nums ${
+                              isActive ? 'bg-white/20 text-white' : 'bg-slate-800 text-slate-400'
+                            }`}
+                          >
+                            {item.count}
+                          </span>
+                        )}
                       </span>
                     )}
                   </button>

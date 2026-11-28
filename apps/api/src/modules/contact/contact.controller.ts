@@ -61,6 +61,7 @@ export class ContactController {
     @Body('subject') subject?: string,
     @Body('message') message?: string,
     @Body('markResolved') markResolved?: string,
+    @Body('teamMemberId') teamMemberId?: string,
     @UploadedFile() file?: Express.Multer.File,
   ) {
     return this.contactService.replyWithCv(
@@ -69,6 +70,7 @@ export class ContactController {
         subject,
         message,
         markResolved: markResolved !== 'false',
+        teamMemberId,
       },
       file,
     );
