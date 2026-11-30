@@ -293,7 +293,35 @@ export function TeamView({
   const [activeSection, setActiveSection] = useState<'members' | 'requests'>('members');
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [previewMember, setPreviewMember] = useState<TeamMemberItem | null>(null);
+  const [resolvedPreviewPdf, setResolvedPreviewPdf] = useState<string | null>(null);
   const [activeCvTab, setActiveCvTab] = useState<'full' | 'structured'>('full');
+
+  React.useEffect(() => {
+    if (!previewMember) {
+      setResolvedPreviewPdf(null);
+      return;
+    }
+    const direct = previewMember.structuredCv?.cvPdfUrl || previewMember.structuredCv?.cvUrl || '';
+    if (direct) {
+      setResolvedPreviewPdf(direct);
+      return;
+    }
+    if (!previewMember.slug) {
+      setResolvedPreviewPdf(null);
+      return;
+    }
+    const candidate = `/cv/${previewMember.slug}.pdf`;
+    let cancelled = false;
+    setResolvedPreviewPdf(null);
+    fetch(candidate, { method: 'HEAD' })
+      .then((res) => {
+        if (!cancelled && res.ok) setResolvedPreviewPdf(candidate);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [previewMember]);
   const [draggedId, setDraggedId] = useState<string | null>(null);
   const [dragOverId, setDragOverId] = useState<string | null>(null);
   const [replyModalItem, setReplyModalItem] = useState<InquiryItem | null>(null);
@@ -772,11 +800,11 @@ export function TeamView({
                 <div className="flex items-center justify-between gap-3 pb-2 border-b border-slate-200 shrink-0">
                   <span className="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
                     <FileText size={14} className="text-indigo-600" />
-                    Uploaded Original CV Document
+                    {resolvedPreviewPdf ? 'Uploaded Original CV Document' : 'Formatted CV Document'}
                   </span>
-                  {(previewMember.structuredCv?.cvUrl || previewMember.slug) && (
+                  {resolvedPreviewPdf && (
                     <a
-                      href={previewMember.structuredCv?.cvUrl || `/cv/${previewMember.slug}.pdf`}
+                      href={resolvedPreviewPdf}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition shadow-2xs"
@@ -785,9 +813,9 @@ export function TeamView({
                     </a>
                   )}
                 </div>
-                {previewMember.structuredCv?.cvUrl || previewMember.slug ? (
+                {resolvedPreviewPdf ? (
                   <iframe
-                    src={`${previewMember.structuredCv?.cvUrl || `/cv/${previewMember.slug}.pdf`}#toolbar=1&navpanes=0`}
+                    src={`${resolvedPreviewPdf}#toolbar=1&navpanes=0`}
                     title={`${previewMember.name} CV`}
                     className="w-full flex-1 min-h-[65vh] rounded-xl border border-slate-300 bg-white shadow-sm"
                   />

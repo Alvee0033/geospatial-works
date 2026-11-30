@@ -20,7 +20,7 @@ const nextConfig: NextConfig = {
       },
       {
         source: '/uploads/:path*',
-        destination: `${publicSiteInternalUrl}/uploads/:path*`,
+        destination: `${apiInternalUrl}/uploads/:path*`,
       },
       {
         source: '/projects-extracted/:path*',
