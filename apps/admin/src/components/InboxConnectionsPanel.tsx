@@ -193,11 +193,21 @@ export function InboxConnectionsPanel({ config, getAuthHeaders, onRefresh, onClo
   }
 
   async function disconnect(channel: 'whatsapp' | 'messenger' | 'gmail') {
-    if (!window.confirm(`Disconnect ${channel === 'messenger' ? 'Facebook Messenger' : channel === 'gmail' ? 'Gmail' : 'WhatsApp'} from this inbox? Existing messages will remain here.`)) return;
+    const label = channel === 'messenger' ? 'Facebook Messenger' : channel === 'gmail' ? 'Gmail' : 'WhatsApp';
+    const promptMsg =
+      channel === 'gmail'
+        ? `Disconnect ${label} from this inbox? Existing messages will remain here.`
+        : `Disconnect ${label} and delete its conversations and messages from this inbox?`;
+    if (!window.confirm(promptMsg)) return;
     setBusy(channel); setError('');
     try {
       await request(`${API}/${channel === 'gmail' ? 'gmail' : `meta/${channel}`}/connection`, getAuthHeaders(), undefined, 'DELETE');
-      setNotice('Account disconnected. Existing messages are still available.'); await onRefresh();
+      setNotice(
+        channel === 'gmail'
+          ? 'Gmail disconnected. Existing messages are still available.'
+          : `${label} disconnected and all its messages were removed.`,
+      );
+      await onRefresh();
     } catch (err) { setError(err instanceof Error ? err.message : 'Could not disconnect account.'); }
     finally { setBusy(null); }
   }

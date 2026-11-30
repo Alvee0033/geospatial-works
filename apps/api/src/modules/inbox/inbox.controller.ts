@@ -89,7 +89,7 @@ export class InboxController {
   @ApiBearerAuth()
   disconnectMeta(@Param('channel') channel: string) {
     if (channel !== 'whatsapp' && channel !== 'messenger') throw new BadRequestException('Unsupported channel');
-    return this.meta.disconnect(channel === 'whatsapp' ? 'WHATSAPP' : 'MESSENGER');
+    return this.inbox.disconnectMetaChannel(channel);
   }
 
   @Get('google/callback')

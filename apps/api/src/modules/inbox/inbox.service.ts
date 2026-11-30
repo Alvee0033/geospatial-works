@@ -98,6 +98,24 @@ export class InboxService {
     }
   }
 
+  async disconnectMetaChannel(channel: 'whatsapp' | 'messenger') {
+    const metaChannel = channel === 'whatsapp' ? 'WHATSAPP' : 'MESSENGER';
+    const inboxChannel = channel === 'whatsapp' ? InboxChannel.WHATSAPP : InboxChannel.MESSENGER;
+
+    await this.meta.disconnect(metaChannel);
+
+    if (channel === 'messenger') {
+      await this.settings.save({ messengerPageId: '', messengerPageAccessToken: '' });
+    } else {
+      await this.settings.save({ whatsappPhoneNumberId: '', whatsappAccessToken: '' });
+    }
+
+    await this.messages.delete({ channel: inboxChannel });
+    await this.conversations.delete({ channel: inboxChannel });
+
+    return { disconnected: true, channel };
+  }
+
   async getConfiguration() {
     const gmail = await this.gmail.status();
     const [whatsapp, messenger] = await Promise.all([this.meta.status('WHATSAPP'), this.meta.status('MESSENGER')]);

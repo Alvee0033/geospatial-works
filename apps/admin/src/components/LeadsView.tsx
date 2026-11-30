@@ -469,6 +469,14 @@ export function LeadsView({
                             >
                               + Note
                             </button>
+                            <button
+                              type="button"
+                              onClick={() => void deleteInquiryRecord(item.id, item.fullName)}
+                              className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white text-[10px] font-semibold transition cursor-pointer"
+                              title="Delete enquiry"
+                            >
+                              <Trash2 size={10} /> Delete
+                            </button>
                           </div>
 
                           {/* Quick stage mover strip */}
@@ -566,6 +574,15 @@ export function LeadsView({
                           </option>
                         ))}
                       </select>
+
+                      <button
+                        type="button"
+                        onClick={() => void deleteInquiryRecord(item.id, item.fullName)}
+                        className="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 transition cursor-pointer"
+                        title="Delete enquiry"
+                      >
+                        <Trash2 size={14} />
+                      </button>
 
                       <button
                         type="button"
