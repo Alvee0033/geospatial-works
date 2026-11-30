@@ -1,6 +1,7 @@
 import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateColumn } from 'typeorm';
 
 export interface StructuredCv {
+  cvPdfUrl?: string;
   summary?: string;
   degrees?: { degree: string; institution: string; year?: string }[];
   licensures?: string[];

@@ -160,7 +160,7 @@ export class InboxService {
 
   private async receiveWhatsApp(payload: any) {
     const active = await this.meta.connection('WHATSAPP');
-    const allowedPhone = active?.assetId || this.config.get<string>('WHATSAPP_PHONE_NUMBER_ID');
+    const allowedPhone = active?.assetId || this.settings.get('whatsappPhoneNumberId', 'WHATSAPP_PHONE_NUMBER_ID');
     if (!allowedPhone) return;
     for (const entry of payload.entry || []) {
       for (const change of entry.changes || []) {
@@ -182,7 +182,7 @@ export class InboxService {
 
   private async receiveMessenger(payload: any) {
     const active = await this.meta.connection('MESSENGER');
-    const allowedPage = active?.assetId || this.config.get<string>('MESSENGER_PAGE_ID');
+    const allowedPage = active?.assetId || this.settings.get('messengerPageId', 'MESSENGER_PAGE_ID');
     if (!allowedPage) return;
     for (const entry of payload.entry || []) {
       const pageId = asString(entry.id);

@@ -202,6 +202,13 @@ export function InboxConnectionsPanel({ config, getAuthHeaders, onRefresh, onClo
     setBusy(channel); setError('');
     try {
       await request(`${API}/${channel === 'gmail' ? 'gmail' : `meta/${channel}`}/connection`, getAuthHeaders(), undefined, 'DELETE');
+      if (channel === 'messenger') {
+        setFbPageId('');
+        setFbToken('');
+      } else if (channel === 'whatsapp') {
+        setWaPhoneId('');
+        setWaToken('');
+      }
       setNotice(
         channel === 'gmail'
           ? 'Gmail disconnected. Existing messages are still available.'

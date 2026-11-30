@@ -224,4 +224,9 @@ export class UpdateApplicationStatusDto {
   @IsString()
   @IsOptional()
   internalNotes?: string;
+
+  @ApiPropertyOptional()
+  @IsBoolean()
+  @IsOptional()
+  sendEmail?: boolean;
 }

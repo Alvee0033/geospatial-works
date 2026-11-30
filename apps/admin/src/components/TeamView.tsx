@@ -996,7 +996,11 @@ export function TeamView({
                       return (
                         <div className="flex items-center gap-2 text-[11px] text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-2.5 py-1.5">
                           <FileText size={13} className="shrink-0" />
-                          <span className="font-semibold truncate">Auto-attaching PDF: {pdfName}</span>
+                          <span className="font-semibold truncate">
+                            {sel.structuredCv?.cvPdfUrl
+                              ? `Uploaded CV PDF ready: ${pdfName}`
+                              : `Auto-attaching PDF: ${pdfName}`}
+                          </span>
                         </div>
                       );
                     })()}

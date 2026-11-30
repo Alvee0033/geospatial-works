@@ -1,11 +1,14 @@
 import { BadRequestException, Injectable, InternalServerErrorException, Logger, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+import * as fs from 'fs';
+import { basename, join } from 'path';
 import { ContactInquiry, InquiryStatus } from '../../entities/contact-inquiry.entity';
 import { PageSection } from '../../entities/page-section.entity';
 import { TeamMember } from '../../entities/team-member.entity';
 import { CreateInquiryDto } from './dto/contact.dto';
 import { buildTeamMemberCvPdf } from './cv-pdf.util';
+import { uploadDir } from '../media/media.controller';
 
 @Injectable()
 export class ContactService {
@@ -182,14 +185,41 @@ export class ContactService {
       if (!member) {
         throw new NotFoundException('Selected team member not found.');
       }
-      const generated = buildTeamMemberCvPdf(member);
-      attachedFilename = generated.filename;
-      emailBody.attachments = [
-        {
-          filename: generated.filename,
-          content: generated.buffer.toString('base64'),
-        },
-      ];
+      const safeBase = (member.name || 'Team_Member').replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_|_$/g, '');
+      const uploadedPdfUrl = (member.structuredCv as Record<string, any> | null)?.cvPdfUrl;
+      let attachedFromUpload = false;
+
+      if (typeof uploadedPdfUrl === 'string' && uploadedPdfUrl.trim()) {
+        const cleanUrl = uploadedPdfUrl.trim();
+        if (cleanUrl.startsWith('/uploads/')) {
+          const filePath = join(uploadDir, basename(cleanUrl));
+          if (fs.existsSync(filePath)) {
+            const fileBuffer = fs.readFileSync(filePath);
+            attachedFilename = `${safeBase || 'Team_Member'}_CV.pdf`;
+            emailBody.attachments = [{ filename: attachedFilename, content: fileBuffer.toString('base64') }];
+            attachedFromUpload = true;
+          }
+        } else if (/^https?:\/\//i.test(cleanUrl)) {
+          const fileRes = await fetch(cleanUrl, { signal: AbortSignal.timeout(15000) }).catch(() => null);
+          if (fileRes?.ok) {
+            const arr = await fileRes.arrayBuffer();
+            attachedFilename = `${safeBase || 'Team_Member'}_CV.pdf`;
+            emailBody.attachments = [{ filename: attachedFilename, content: Buffer.from(arr).toString('base64') }];
+            attachedFromUpload = true;
+          }
+        }
+      }
+
+      if (!attachedFromUpload) {
+        const generated = buildTeamMemberCvPdf(member);
+        attachedFilename = generated.filename;
+        emailBody.attachments = [
+          {
+            filename: generated.filename,
+            content: generated.buffer.toString('base64'),
+          },
+        ];
+      }
     } else {
       throw new BadRequestException('Select a team member CV or attach a CV file.');
     }

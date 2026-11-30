@@ -56,6 +56,7 @@ export default function AdminPage() {
   } | null>(null);
   const [confirmLoading, setConfirmLoading] = useState(false);
   const [seedingProjectCaseStudies, setSeedingProjectCaseStudies] = useState(false);
+  const [mobileNoticeDismissed, setMobileNoticeDismissed] = useState(false);
 
   // Job Modal & Edit state
   const [jobModalOpen, setJobModalOpen] = useState(false);
@@ -148,6 +149,7 @@ export default function AdminPage() {
   const [teamPhone, setTeamPhone] = useState('');
   const [teamSortOrder, setTeamSortOrder] = useState(1);
   const [teamIsActive, setTeamIsActive] = useState(true);
+  const [teamCvPdfUrl, setTeamCvPdfUrl] = useState('');
   const [teamCvSummary, setTeamCvSummary] = useState('');
   const [teamEducation, setTeamEducation] = useState<EducationEntry[]>([]);
   const [teamRegistrations, setTeamRegistrations] = useState<string[]>([]);
@@ -973,6 +975,7 @@ export default function AdminPage() {
     setTeamPhone("");
     setTeamSortOrder(teamMembers.length + 1);
     setTeamIsActive(true);
+    setTeamCvPdfUrl("");
     setTeamCvSummary("");
     setTeamEducation([]);
     setTeamRegistrations([]);
@@ -993,6 +996,7 @@ export default function AdminPage() {
     setTeamPhone(m.phone || "");
     setTeamSortOrder([...teamMembers].sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0) || a.name.localeCompare(b.name)).findIndex((item) => item.id === m.id) + 1);
     setTeamIsActive(m.isActive ?? true);
+    setTeamCvPdfUrl(m.structuredCv?.cvPdfUrl || "");
     setTeamCvSummary(m.structuredCv?.summary || m.bio || "");
     setTeamEducation(m.structuredCv?.education ? [...m.structuredCv.education] : []);
     setTeamRegistrations(m.structuredCv?.registrations ? [...m.structuredCv.registrations] : []);
@@ -1021,6 +1025,7 @@ export default function AdminPage() {
       sortOrder: Number(teamSortOrder) || 1,
       isActive: teamIsActive,
       structuredCv: {
+        ...(teamCvPdfUrl.trim() ? { cvPdfUrl: teamCvPdfUrl.trim() } : {}),
         summary: teamCvSummary.trim() || teamBio.trim(),
         education: teamEducation.filter((ed) => ed.degree && ed.degree.trim()),
         registrations: teamRegistrations.filter((r) => r && r.trim()),
@@ -1174,16 +1179,21 @@ export default function AdminPage() {
   const handleUpdateAppStatus = async (
     id: string,
     status: ApplicationItem['status'],
-    internalNotes?: string
+    internalNotes?: string,
+    sendEmail?: boolean
   ) => {
     try {
       const res = await fetch(`${API_BASE}/careers/admin/applications/${id}/status`, {
         method: 'PUT',
         headers: getAuthHeaders(),
-        body: JSON.stringify({ status, internalNotes }),
+        body: JSON.stringify({ status, internalNotes, sendEmail }),
       });
       if (res.ok) {
-        triggerFeedback('Application status updated.');
+        triggerFeedback(
+          sendEmail
+            ? `Application moved to ${status} and email sent to applicant.`
+            : 'Application status updated.'
+        );
         loadAllData();
       } else {
         triggerFeedback('Failed to update application', 'error');
@@ -1391,6 +1401,22 @@ export default function AdminPage() {
 
         {/* Bottom-right Toast Notification */}
         <Toast toast={feedback} onDismiss={() => setFeedback(null)} />
+
+        {/* Mobile Device Notice */}
+        {!mobileNoticeDismissed && (
+          <div className="md:hidden bg-amber-50 border-b border-amber-200 px-4 py-2.5 flex items-center justify-between gap-3 text-xs text-amber-950 shrink-0">
+            <p className="font-semibold leading-snug">
+              Please open the Admin Console on a desktop or PC for the best editing experience.
+            </p>
+            <button
+              type="button"
+              onClick={() => setMobileNoticeDismissed(true)}
+              className="px-2 py-1 rounded-md border border-amber-300 bg-white text-[11px] font-bold text-amber-900 shrink-0"
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
 
         {/* Confirmation Modal */}
         <ConfirmDialog
@@ -1632,6 +1658,7 @@ export default function AdminPage() {
               onUpdateAppStatus={handleUpdateAppStatus}
               onDeleteApp={handleDeleteApplication}
               onRefresh={loadAllData}
+              triggerFeedback={triggerFeedback}
             />
           )}
 
@@ -1835,6 +1862,8 @@ export default function AdminPage() {
         setFormSortOrder={setTeamSortOrder}
         formIsActive={teamIsActive}
         setFormIsActive={setTeamIsActive}
+        formCvPdfUrl={teamCvPdfUrl}
+        setFormCvPdfUrl={setTeamCvPdfUrl}
         formCvSummary={teamCvSummary}
         setFormCvSummary={setTeamCvSummary}
         formEducation={teamEducation}

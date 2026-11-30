@@ -63,10 +63,12 @@ interface CareersViewProps {
   onUpdateAppStatus: (
     id: string,
     status: ApplicationItem['status'],
-    internalNotes?: string
+    internalNotes?: string,
+    sendEmail?: boolean
   ) => Promise<void>;
   onDeleteApp: (id: string) => void | Promise<void>;
   onRefresh: () => void;
+  triggerFeedback?: (msg: string, type?: 'success' | 'error') => void;
 }
 
 export function CareersView({
@@ -78,6 +80,7 @@ export function CareersView({
   onUpdateAppStatus,
   onDeleteApp,
   onRefresh,
+  triggerFeedback,
 }: CareersViewProps) {
   const [activeSubTab, setActiveSubTab] = useState<'openings' | 'applications'>('applications');
   const [appViewMode, setAppViewMode] = useState<'kanban' | 'table'>('kanban');
@@ -91,6 +94,7 @@ export function CareersView({
   const [emailSubject, setEmailSubject] = useState<string>('');
   const [emailBody, setEmailBody] = useState<string>('');
   const [emailCopied, setEmailCopied] = useState(false);
+  const [sendingEmail, setSendingEmail] = useState(false);
 
   const buildStageEmail = (app: ApplicationItem, stage: string) => {
     const roleTitle = jobs.find((j) => j.id === app.jobPostId)?.title || 'our open position';
@@ -878,8 +882,7 @@ export function CareersView({
                           const moved = applications.find((a) => a.id === draggedAppId);
                           setDraggedAppId(null);
                           if (!moved || (moved.status || 'new') === st.key) return;
-                          await onUpdateAppStatus(moved.id, st.key as ApplicationItem['status']);
-                          if (autoMailOnMove) sendStageEmail(moved, st.key);
+                          await onUpdateAppStatus(moved.id, st.key as ApplicationItem['status'], undefined, autoMailOnMove);
                         }}
                         className={`min-w-0 rounded-xl border border-slate-200 border-t-4 p-2.5 min-h-[60vh] space-y-2.5 ${st.col}`}
                       >
@@ -1350,9 +1353,8 @@ export function CareersView({
                         key={stage}
                         type="button"
                         onClick={async () => {
-                          await onUpdateAppStatus(selectedCandidate.id, stage);
+                          await onUpdateAppStatus(selectedCandidate.id, stage, undefined, autoMailOnMove);
                           setSelectedCandidate({ ...selectedCandidate, status: stage });
-                          if (autoMailOnMove && stage !== 'new') sendStageEmail(selectedCandidate, stage);
                         }}
                         className={`px-3 py-1.5 rounded-lg text-[11px] font-semibold capitalize border transition cursor-pointer ${
                           active
@@ -1483,25 +1485,58 @@ export function CareersView({
             </div>
 
             <div className="border-t border-slate-200 px-5 py-3 bg-slate-50 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    navigator.clipboard?.writeText(`Subject: ${emailSubject}\n\n${emailBody}`);
+                    setEmailCopied(true);
+                    setTimeout(() => setEmailCopied(false), 2000);
+                  }}
+                  className="px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer"
+                >
+                  {emailCopied ? 'Copied!' : 'Copy'}
+                </button>
+                <a
+                  href={`mailto:${emailModalApp.email}?subject=${encodeURIComponent(emailSubject)}&body=${encodeURIComponent(emailBody)}`}
+                  className="text-[11px] font-semibold text-slate-500 hover:text-slate-800 underline"
+                >
+                  Mail App
+                </a>
+              </div>
               <button
                 type="button"
-                onClick={() => {
-                  navigator.clipboard?.writeText(`Subject: ${emailSubject}\n\n${emailBody}`);
-                  setEmailCopied(true);
-                  setTimeout(() => setEmailCopied(false), 2000);
+                disabled={sendingEmail}
+                onClick={async () => {
+                  setSendingEmail(true);
+                  try {
+                    const token =
+                      typeof window !== 'undefined'
+                        ? localStorage.getItem('gw_admin_jwt') || sessionStorage.getItem('gw_admin_jwt')
+                        : null;
+                    const res = await fetch(`/api/careers/admin/applications/${emailModalApp.id}/send-email`, {
+                      method: 'POST',
+                      headers: {
+                        'Content-Type': 'application/json',
+                        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+                      },
+                      body: JSON.stringify({ subject: emailSubject, body: emailBody }),
+                    });
+                    const data = await res.json().catch(() => ({}));
+                    if (!res.ok) throw new Error(data.message || `Failed to send email (HTTP ${res.status})`);
+                    triggerFeedback?.(`Email sent to ${emailModalApp.email}!`, 'success');
+                    setEmailModalApp(null);
+                  } catch (err: any) {
+                    triggerFeedback?.(err?.message || 'Failed to send candidate email.', 'error');
+                  } finally {
+                    setSendingEmail(false);
+                  }
                 }}
-                className="px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer"
-              >
-                {emailCopied ? 'Copied!' : 'Copy Email'}
-              </button>
-              <a
-                href={`mailto:${emailModalApp.email}?subject=${encodeURIComponent(emailSubject)}&body=${encodeURIComponent(emailBody)}`}
-                onClick={() => setEmailModalApp(null)}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700 disabled:opacity-50 cursor-pointer"
               >
                 <Mail size={13} />
-                <span>Open in Mail App</span>
-              </a>
+                <span>{sendingEmail ? 'Sending...' : 'Send Email Now'}</span>
+              </button>
             </div>
           </div>
         </div>

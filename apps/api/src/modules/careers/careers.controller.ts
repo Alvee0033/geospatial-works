@@ -110,6 +110,18 @@ export class CareersController {
     return this.careersService.updateApplicationStatus(id, dto);
   }
 
+  @Post('admin/applications/:id/send-email')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Admin: Send custom stage email to candidate' })
+  async sendCandidateEmail(
+    @Param('id') id: string,
+    @Body('subject') subject?: string,
+    @Body('body') body?: string,
+  ) {
+    return this.careersService.sendCustomCandidateEmail(id, subject, body);
+  }
+
   @Delete('admin/applications/:id')
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()

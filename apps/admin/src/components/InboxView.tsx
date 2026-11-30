@@ -127,14 +127,21 @@ export function InboxView({ getAuthHeaders, triggerFeedback, canManageConnection
     async (quiet = false) => {
       if (!quiet && !inboxCache?.conversations.length) setLoading(true);
       try {
-        const statusPromise = jsonRequest<Config>(`${API}/config`, requestOptions());
-        void statusPromise.then((status) => {
+        const [status, threads] = await Promise.all([
+          jsonRequest<Config>(`${API}/config`, requestOptions()).catch(() => null),
+          jsonRequest<Conversation[]>(`${API}/conversations`, requestOptions()),
+        ]);
+        if (status) {
           setConfig(status);
-          if (inboxCache?.auth === auth) inboxCache.config = status;
-        }).catch(() => undefined);
-        const threads = await jsonRequest<Conversation[]>(`${API}/conversations`, requestOptions());
+        }
         setConversations(threads);
-        inboxCache = { auth, updatedAt: Date.now(), conversations: threads, config: inboxCache?.auth === auth ? inboxCache.config : null, threads: inboxCache?.auth === auth ? inboxCache.threads : {} };
+        inboxCache = {
+          auth,
+          updatedAt: Date.now(),
+          conversations: threads,
+          config: status || (inboxCache?.auth === auth ? inboxCache.config : null),
+          threads: inboxCache?.auth === auth ? inboxCache.threads : {},
+        };
         setError('');
         setSelectedId((current) =>
           current && threads.some((item) => item.id === current) ? current : threads[0]?.id || ''

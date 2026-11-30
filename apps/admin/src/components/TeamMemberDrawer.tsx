@@ -31,6 +31,7 @@ export interface ExperienceEntry {
 }
 
 export interface StructuredCv {
+  cvPdfUrl?: string;
   summary?: string;
   cvUrl?: string;
   education?: EducationEntry[];
@@ -95,6 +96,8 @@ interface TeamMemberDrawerProps {
   formIsActive: boolean;
   setFormIsActive: (v: boolean) => void;
   // CV Information State
+  formCvPdfUrl?: string;
+  setFormCvPdfUrl?: (v: string) => void;
   formCvSummary: string;
   setFormCvSummary: (v: string) => void;
   formEducation: EducationEntry[];
@@ -135,6 +138,8 @@ export function TeamMemberDrawer({
   setFormSortOrder,
   formIsActive,
   setFormIsActive,
+  formCvPdfUrl = '',
+  setFormCvPdfUrl,
   formCvSummary,
   setFormCvSummary,
   formEducation,
@@ -403,6 +408,77 @@ export function TeamMemberDrawer({
             ) : (
               /* STRUCTURED CV TAB */
               <div className="space-y-7">
+                {/* 0. Direct Uploaded CV PDF */}
+                {setFormCvPdfUrl && (
+                  <div className="p-4 bg-indigo-50/50 rounded-xl border border-indigo-200/80 space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <div>
+                        <label className="text-xs font-bold text-slate-900 uppercase tracking-wider block">
+                          Upload Official CV (PDF)
+                        </label>
+                        <p className="text-[11px] text-slate-500 mt-0.5">
+                          When attached, this exact PDF will be emailed directly for CV requests.
+                        </p>
+                      </div>
+                      <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#153d7a] hover:bg-[#2158a5] text-white text-xs font-bold cursor-pointer transition shrink-0">
+                        <Plus size={13} />
+                        <span>{formCvPdfUrl ? 'Replace PDF' : 'Upload CV PDF'}</span>
+                        <input
+                          type="file"
+                          accept="application/pdf,.pdf"
+                          className="sr-only"
+                          onChange={async (e) => {
+                            const file = e.target.files?.[0];
+                            if (!file) return;
+                            const token =
+                              typeof window !== 'undefined'
+                                ? localStorage.getItem('gw_admin_jwt') || sessionStorage.getItem('gw_admin_jwt')
+                                : null;
+                            const fd = new FormData();
+                            fd.append('file', file);
+                            try {
+                              const res = await fetch('/api/media/upload', {
+                                method: 'POST',
+                                headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+                                body: fd,
+                              });
+                              if (res.ok) {
+                                const data = await res.json();
+                                if (data?.url) setFormCvPdfUrl(data.url);
+                              }
+                            } catch {
+                              // ignore
+                            }
+                          }}
+                        />
+                      </label>
+                    </div>
+                    {formCvPdfUrl ? (
+                      <div className="flex items-center justify-between gap-2 rounded-lg bg-white border border-indigo-200 px-3 py-2 text-xs">
+                        <a
+                          href={formCvPdfUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="font-semibold text-indigo-700 hover:underline truncate"
+                        >
+                          {formCvPdfUrl.split('/').pop() || formCvPdfUrl}
+                        </a>
+                        <button
+                          type="button"
+                          onClick={() => setFormCvPdfUrl('')}
+                          className="text-rose-600 hover:text-rose-700 font-semibold shrink-0 cursor-pointer"
+                        >
+                          Remove
+                        </button>
+                      </div>
+                    ) : (
+                      <p className="text-[11px] text-slate-500 italic">
+                        No PDF uploaded — a PDF will be auto-generated from the CV fields below when sending.
+                      </p>
+                    )}
+                  </div>
+                )}
+
                 {/* 1. CV Professional Summary */}
                 <div className="p-4 bg-slate-50 rounded-xl border border-slate-200/80 space-y-2">
                   <div className="flex items-center gap-2">
