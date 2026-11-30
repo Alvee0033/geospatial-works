@@ -186,6 +186,7 @@ export function SettingsView({
   // Edit User Modal state
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [editingUser, setEditingUser] = useState<AdminUserItem | null>(null);
+  const [editEmail, setEditEmail] = useState('');
   const [editName, setEditName] = useState('');
   const [editRole, setEditRole] = useState<UserRoleType>('EDITOR');
   const [editPassword, setEditPassword] = useState('');
@@ -318,6 +319,7 @@ export function SettingsView({
 
   const openEditModal = (u: AdminUserItem) => {
     setEditingUser(u);
+    setEditEmail(u.email);
     setEditName(u.name);
     setEditRole(u.role);
     setEditPassword('');
@@ -327,10 +329,15 @@ export function SettingsView({
   const handleUpdateUser = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingUser) return;
+    if (!editEmail.trim()) {
+      triggerFeedback('Corporate email is required', 'error');
+      return;
+    }
 
     setUpdatingUser(true);
     try {
       const payload: any = {
+        email: editEmail.trim().toLowerCase(),
         name: editName.trim(),
         role: editRole,
       };
@@ -1628,12 +1635,13 @@ export function SettingsView({
 
             <form onSubmit={handleUpdateUser} className="space-y-4 text-xs">
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">Corporate Email (Read Only)</label>
+                <label className="block font-semibold text-slate-700 mb-1">Corporate Email</label>
                 <input
                   type="email"
-                  disabled
-                  value={editingUser.email}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-100 text-slate-500 font-mono cursor-not-allowed"
+                  required
+                  value={editEmail}
+                  onChange={(e) => setEditEmail(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-slate-900 font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 />
               </div>
 
