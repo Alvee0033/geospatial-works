@@ -170,6 +170,24 @@ html {
   width: 80%;
 }
 
+@keyframes gw-marquee {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.gw-marquee-track {
+  width: max-content;
+  animation: gw-marquee 36s linear infinite;
+}
+
+.gw-marquee-track:hover {
+  animation-play-state: paused;
+}
+
 
 
 

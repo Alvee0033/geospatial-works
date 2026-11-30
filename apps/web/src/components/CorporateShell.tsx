@@ -310,7 +310,7 @@ export default function CorporateShell({ children }: { children: React.ReactNode
           WSP EXACT GLOBAL HEADER (ANIMATED COMPACT ON SCROLL)
           ========================================================================= */}
       <header
-        className={`wsp-header fixed top-0 left-0 w-full z-50 transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+        className={`wsp-header fixed top-7 left-0 w-full z-50 transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
           scrolled || activeMenu
             ? 'bg-[#141212]/95 backdrop-blur-md shadow-2xl border-b border-white/10 h-[56px] sm:h-[62px] lg:h-[66px]'
             : 'bg-[#141212] border-b border-white/10 h-[68px] sm:h-[76px] lg:h-[85px]'
